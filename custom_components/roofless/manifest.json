@@ -13,10 +13,10 @@
     "http",
     "websocket_api"
   ],
-  "documentation": "https://github.com/SeeSharpist/roofless-hacs",
+  "documentation": "https://github.com/SeeSharpist/roofless",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/SeeSharpist/roofless-hacs/issues",
+  "issue_tracker": "https://github.com/SeeSharpist/roofless/issues",
   "single_config_entry": true,
   "version": "1.2.0"
 }

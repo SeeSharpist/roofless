@@ -22,7 +22,7 @@
 
 Needs Home Assistant 2025.4.4 or newer.
 
-[![Open your Home Assistant instance and open Roofless in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=SeeSharpist&repository=roofless-hacs&category=integration)
+[![Open your Home Assistant instance and open Roofless in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=SeeSharpist&repository=roofless&category=integration)
 
 1. Press the button. It opens Roofless in the Marketplace, or in HACS on Home Assistant 2026.10 and older. Agree to add the repository if it asks. The Marketplace may first ask you to connect a GitHub account; if so, press the button again afterwards.
 2. Install or download it, then restart Home Assistant.
@@ -34,7 +34,7 @@ Needs Home Assistant 2025.4.4 or newer.
 
 ### Without the button
 
-- **Home Assistant 2026.11 or newer:** go to **Settings → Marketplace → Add from link** and enter `https://github.com/SeeSharpist/roofless-hacs`.
+- **Home Assistant 2026.11 or newer:** go to **Settings → Marketplace → Add from link** and enter `https://github.com/SeeSharpist/roofless`.
 - **HACS, on 2026.10 or older:** open the menu at the top right, choose **Custom repositories**, and add the same link with the type **Integration**.
 - **By hand:** copy `custom_components/roofless` into the `custom_components` folder of your Home Assistant configuration.
 
