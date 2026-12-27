@@ -1,6 +1,9 @@
 {
   "domain": "roofless",
   "name": "Roofless",
+  "categories": [
+    "weather_alerts"
+  ],
   "codeowners": [
     "@SeeSharpist"
   ],
