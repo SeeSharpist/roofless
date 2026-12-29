@@ -25,7 +25,7 @@ export const CONSTELLATIONS: Record<string, FigureNote> = {
   },
   Gem: {
     interest: 7, star: "Pollux",
-    text: "Two bright stars side by side mark the heads of the twins, Castor and Pollux. Pollux is the brighter, warmer one, and it has a planet. Castor looks single but is really six stars bound together.",
+    text: "Two bright stars side by side mark the heads of the twins, Castor and Pollux. Pollux is the brighter, more golden one, and it probably has a planet. Castor looks single but is really six stars bound together.",
     telescope: "Castor splits neatly into two white stars at about 100 times magnification.",
   },
   CMa: {
@@ -34,7 +34,7 @@ export const CONSTELLATIONS: Record<string, FigureNote> = {
   },
   CMi: {
     interest: 4, star: "Procyon",
-    text: "The little dog is barely more than one star. Its name, Procyon, means 'before the dog', because from the Mediterranean it rises just ahead of Sirius.",
+    text: "The little dog is barely more than one star. Its name, Procyon, means 'before the dog', because from Greece it rises just ahead of Sirius.",
   },
   Aur: {
     interest: 6, star: "Capella",
@@ -84,7 +84,7 @@ export const CONSTELLATIONS: Record<string, FigureNote> = {
   },
   Leo: {
     interest: 7, star: "Regulus",
-    text: "A backwards question mark forms the lion's head and mane, with Regulus as the dot at the bottom. Regulus turns once in about 16 hours, fast enough to be squashed into an egg. Our Sun takes nearly a month.",
+    text: "A backwards question mark forms the lion's head and mane, with Regulus as the dot at the bottom. Regulus turns once in about 16 hours, fast enough to bulge like a pumpkin. Our Sun takes nearly a month.",
   },
   Vir: {
     interest: 4, star: "Spica",
@@ -108,11 +108,11 @@ export const CONSTELLATIONS: Record<string, FigureNote> = {
   },
   Cyg: {
     interest: 7, star: "Deneb",
-    text: "The swan flies along the Milky Way, and also makes a cross with Deneb at its head. Deneb looks a little fainter than its neighbours Vega and Altair, yet it is something like a hundred times farther away. It is a true monster.",
+    text: "The swan flies along the Milky Way, and also makes a cross with Deneb at its head. Deneb looks a little fainter than its neighbours Vega and Altair, yet it is dozens of times farther away. It is a true monster.",
   },
   Aql: {
     interest: 5, star: "Altair",
-    text: "Altair has a fainter star close on either side, which makes it easy to confirm. It is a near neighbour, 17 light-years away, and it spins once in about nine hours.",
+    text: "Altair has a fainter star close on either side, which makes it easy to confirm. It is a near neighbour, 17 light-years away, and it spins once in under eight hours.",
   },
   Del: {
     interest: 4,
@@ -145,7 +145,7 @@ export const CONSTELLATIONS: Record<string, FigureNote> = {
   },
   Hya: {
     interest: 3, star: "Alphard",
-    text: "The water snake is the largest constellation of all, winding across a quarter of the sky. Its one bright star is Alphard, from the Arabic for 'the solitary one'.",
+    text: "The water snake is the largest constellation of all, stretching more than a quarter of the way round the sky. Its one bright star is Alphard, from the Arabic for 'the solitary one'.",
   },
   Crv: {
     interest: 4,
@@ -166,7 +166,7 @@ export const CONSTELLATIONS: Record<string, FigureNote> = {
   },
   Vel: {
     interest: 4,
-    text: "The sails of the ship Argo share four stars with a trap for travellers, the False Cross. It is bigger and dimmer than the true Southern Cross, and it points nowhere useful.",
+    text: "The sails of the ship Argo hold two stars of a trap for travellers, the False Cross. The other two belong to the keel, Carina. It is bigger and dimmer than the true Southern Cross, and it points nowhere useful.",
   },
   Pup: {
     interest: 3, star: "Naos",
@@ -174,7 +174,7 @@ export const CONSTELLATIONS: Record<string, FigureNote> = {
   },
   Gru: {
     interest: 4, star: "Alnair",
-    text: "The crane stretches its long neck in a curved line of stars. Its two brightest make a good colour test: Alnair is blue-white, and its neighbour is distinctly orange.",
+    text: "The crane stretches its long neck in a curved line of stars. Its two brightest make a good colour test: Alnair is blue-white, and its neighbour is distinctly orange-red.",
   },
   Pav: {
     interest: 3, star: "Peacock",
@@ -271,7 +271,7 @@ export const DEEP_SKY: Record<string, DeepNote> = {
   },
   M57: {
     interest: 7, needs: [99, 99, 3.9], fov: 12,
-    text: "At the far end of Lyra's parallelogram, between its last two stars, is a tiny smoke ring. It is the shell thrown off by a dying star much like the Sun, a preview of our own future five billion years from now.",
+    text: "At the far end of Lyra's parallelogram, between its last two stars, is a tiny smoke ring. It is the shell thrown off by a dying star much like the Sun, a preview of our own future, billions of years from now.",
   },
   M27: {
     interest: 6, needs: [99, 5.2, 4.2], fov: 14,
@@ -292,7 +292,7 @@ export const DEEP_SKY: Record<string, DeepNote> = {
   },
   "Cr 399": {
     interest: 5, needs: [99, 4, 3.8], fov: 16,
-    text: "Six stars in a row and four in a hook make a perfect upside-down coat hanger. It is pure chance: the stars lie at very different distances.",
+    text: "Six stars in a row and four in a hook make a perfect coat hanger. It is pure chance: the stars lie at very different distances.",
   },
   LMC: {
     interest: 9, needs: [4.9, 4.2, 4.2], fov: 32,
@@ -300,7 +300,7 @@ export const DEEP_SKY: Record<string, DeepNote> = {
   },
   SMC: {
     interest: 7, needs: [5.2, 4.4, 4.4], fov: 28,
-    text: "The fainter of our two companion galaxies. Pulsing stars in this cloud, studied by Henrietta Leavitt, gave us the yardstick that later proved the universe is full of galaxies.",
+    text: "The fainter of the two companion galaxies you can easily see by eye. Pulsing stars in this cloud, studied by Henrietta Leavitt, gave us the yardstick that later proved the universe is full of galaxies.",
   },
   "NGC 5139": {
     interest: 9, needs: [4.8, 3.8, 3.5], fov: 20,
@@ -356,12 +356,12 @@ export const MOON_FEATURES: [number, string][] = [
   [30, "Posidonius, a broken ring on the shore of the Sea of Serenity"],
   [26, "Theophilus, a deep crater with a mountain in the middle"],
   [12, "the Haemus Mountains, along the Sea of Serenity"],
-  [0, "the Apennines, a mountain range up to 5 kilometres high, casting long shadows"],
+  [0, "the Apennines, a mountain range more than 5 kilometres high in places, casting long shadows"],
   [-3, "Ptolemaeus and Alphonsus, two great walled plains near the centre"],
   [-10, "Plato, a smooth dark-floored crater in the north"],
   [-14, "Clavius, a huge southern crater with a curve of smaller ones inside"],
   [-20, "Copernicus, a splendid terraced crater ringed by bright rays"],
-  [-38, "the Bay of Rainbows, half a crater opening on to a dark plain"],
+  [-32, "the Bay of Rainbows, half a crater opening on to a dark plain"],
   [-40, "Gassendi, on the shore of the Sea of Moisture"],
   [-47, "Aristarchus, the brightest spot on the Moon"],
   [-68, "Grimaldi, a dark oval close to the edge"],
@@ -391,7 +391,7 @@ export const SHOWERS: Shower[] = [
   { name: "Perseids", peak: 140, before: 7, after: 4, ra: 48, dec: 58, zhr: 100, text: "The favourite of the northern summer. Each flash is a grain from Comet Swift-Tuttle hitting the air at 59 kilometres a second." },
   { name: "Draconids", peak: 195.4, before: 1, after: 1, ra: 262, dec: 54, zhr: 5, text: "Usually quiet, with slow meteors that are best in the early evening. Once in a while the Draconids turn into a storm." },
   { name: "Orionids", peak: 208, before: 4, after: 5, ra: 95, dec: 16, zhr: 20, text: "The second shower of the year from Halley's Comet. The meteors are fast and often leave trails." },
-  { name: "Leonids", peak: 235.27, before: 2, after: 2, ra: 152, dec: 22, zhr: 12, text: "Modest most years, but in 1833 and 1966 the Leonids fell like snow." },
-  { name: "Geminids", peak: 262.2, before: 5, after: 2, ra: 112, dec: 33, zhr: 140, text: "The richest shower of the year, with bright, slow meteors. It comes from an asteroid, Phaethon, rather than a comet." },
+  { name: "Leonids", peak: 235.27, before: 2, after: 2, ra: 152, dec: 22, zhr: 15, text: "Modest most years, but in 1833 and 1966 the Leonids fell like snow." },
+  { name: "Geminids", peak: 262.2, before: 5, after: 2, ra: 112, dec: 33, zhr: 150, text: "The richest shower of the year, with bright meteors that cross the sky at a medium pace. It comes from an asteroid, Phaethon, rather than a comet." },
   { name: "Ursids", peak: 270.7, before: 2, after: 2, ra: 217, dec: 76, zhr: 10, text: "A small shower that most people miss, since it comes so close to the holidays." },
 ];
