@@ -6,7 +6,7 @@
 
 - **A tour written for tonight.** It works out which planets, constellations, clusters and meteor showers are worth going outside for, puts them in a sensible order, and tells you where to look in words you can use in the dark: "south-east, about five fists above the horizon".
 - **Fits what you have.** Pick eyes, binoculars or a telescope, a short or full tour, and when you want to start.
-- **Any place, any night.** Search 130,000 towns, type a postal code (118 countries) or coordinates, or use your device's location or Home Assistant zones, then drag through the night or step to another date.
+- **Any place, any night.** Search 130,000 towns, type a US ZIP code, a postal code from 118 other countries and territories, or coordinates, or use your device's location or Home Assistant zones, then drag through the night or step to another date.
 - **Point and look.** Let the sky follow your phone's compass, always face the way your window does, or open on the best part of tonight's sky.
 - **A sky you can explore.** Drag, zoom, search and tap anything for its rise and set times. Eyepiece views show the Moon's phase, Saturn's rings and Jupiter's moons as they are that night.
 - **Reads aloud** with any Home Assistant voice, or the browser's own.
