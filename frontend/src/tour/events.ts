@@ -1,7 +1,7 @@
 // Things that happen: meteor showers, close pairs, eclipses, Moon phases.
 import {
   astro as A, DAY, HOUR, PLANETS, altAzOf, angleDiff, apply, bodyAltAz,
-  bodyVector, horizonMatrix, nightOf, observerOf, radec, separation,
+  bodyVector, horizonMatrix, nightOf, noonSpan, observerOf, radec, separation, zoneOffset,
   type BodyId, type Night, type Place, type Vec,
 } from "../astro/sky.ts";
 import { starByName } from "../data/index.ts";
@@ -84,60 +84,129 @@ export function lunarEclipse(n: Night, p: Place): LunarEclipse | null {
 }
 
 export interface Upcoming {
+  /** When it happens, or noon before the night it belongs to when no hour matters. */
   date: Date;
-  text: string;
+  title: string;
+  note?: string;
+  /** The hour itself is worth telling. */
+  timed?: boolean;
+  /** The best moment to see it, and where it is then. */
+  at?: Date;
+  target?: Vec | BodyId;
+  fov?: number;
+  radiant?: Vec;
+}
+export interface Span {
+  /** Start here instead of after the night. */
+  from?: Date;
+  days?: number;
+  max?: number;
+  /** Take the first ones, rather than the most remarkable. */
+  soonest?: boolean;
+  /** How many nights to search for close pairs, the slow part. */
+  nights?: number;
 }
 
-/** The next few weeks' highlights after a night, soonest first. */
-export function upcoming(n: Night, p: Place, days = 35, max = 4): Upcoming[] {
-  const from = n.end;
+/** Noon on the calendar day of a moment, in the place's own time. */
+export function noonOf(t: Date, timeZone: string): Date {
+  const [before, after] = noonSpan(t, timeZone);
+  const dayOf = (x: Date) => Math.floor((+x + zoneOffset(x, timeZone)) / DAY);
+  return dayOf(before) === dayOf(t) ? before : after;
+}
+/** Calendar days from one moment to another. */
+export const daysBetween = (a: Date, b: Date, timeZone: string) =>
+  Math.round((+noonOf(b, timeZone) - +noonOf(a, timeZone)) / DAY);
+
+/** The dark hour a direction stands highest, if it clears the haze at all. */
+function highest(v: Vec, start: Date, p: Place): Date | null {
+  let best: Date | null = null, top = 12;
+  for (let h = 0; h <= 24; h++) {
+    const t = new Date(+start + h * HOUR);
+    const alt = altAzOf(v, p, t).alt;
+    if (alt > top && bodyAltAz("Sun", p, t).alt < -8) (top = alt), (best = t);
+  }
+  return best;
+}
+
+/** The highlights after a night, or from a moment on, soonest first. */
+export function upcoming(n: Night, p: Place, o: Span = {}): Upcoming[] {
+  const { from = n.end, days = 35, max = 4, nights = 21 } = o;
   const until = +from + days * DAY;
   const out: (Upcoming & { weight: number })[] = [];
-  const add = (date: Date, text: string, weight: number) => {
-    if (+date > +from && +date < until) out.push({ date, text, weight });
+  const add = (weight: number, e: Upcoming) => {
+    if (+e.date >= +from && +e.date < until) out.push({ ...e, weight });
   };
-
-  const full = A.SearchMoonPhase(180, from, 35);
-  const dark = A.SearchMoonPhase(0, from, 35);
-  if (dark) add(dark.date, "New Moon, the darkest nights for faint things", 2);
+  const noon = (t: Date) => noonOf(t, p.timeZone);
 
   for (const s of SHOWERS) {
-    const d = daysToPeak(s, from);
-    if (d > 0 && s.zhr >= 10)
-      add(new Date(+from + d * DAY), `${s.name} meteor shower peaks`, 3 + s.zhr / 50);
+    if (s.zhr < 10) continue;
+    let peak = from;
+    // The Earth's speed varies, so home in on the peak rather than trust one guess.
+    for (let i = 0; i < 4; i++) peak = new Date(+peak + daysToPeak(s, peak) * DAY);
+    if (+peak < +from - DAY || +peak > until + DAY) continue;
+    // The night nearest the peak, and only where the radiant rises.
+    const [night] = noonSpan(peak, p.timeZone);
+    const radiant = radec(s.ra, s.dec);
+    const at = highest(radiant, night, p);
+    if (at)
+      add(3 + s.zhr / 50, {
+        date: night, title: `${s.name} meteor shower`, note: +at - +night > 15 * HOUR ? "Best before dawn" : "Best overnight",
+        at, target: radiant, radiant, fov: 85,
+      });
   }
 
-  const lunar = A.SearchLunarEclipse(from);
-  if (bodyAltAz("Moon", p, lunar.peak.date).alt > 0 && lunar.kind !== "penumbral")
-    add(lunar.peak.date, `${capital(lunar.kind)} lunar eclipse`, 9);
-  // A total or partial eclipse already says the Moon is full.
-  if (full && !out.some((x) => Math.abs(+x.date - +full.date) < DAY))
-    add(full.date, "Full Moon", 1);
+  const eclipsed: number[] = [];
+  for (let e = A.SearchLunarEclipse(from); +e.peak.date < until; e = A.NextLunarEclipse(e.peak)) {
+    const t = e.peak.date;
+    if (e.kind === "penumbral" || bodyAltAz("Moon", p, t).alt <= 0) continue;
+    eclipsed.push(+t);
+    add(9, { date: t, title: `${capital(e.kind)} lunar eclipse`, timed: true, at: t, target: "Moon", fov: 16 });
+  }
   try {
-    const solar = A.SearchLocalSolarEclipse(from, observerOf(p));
-    if (solar.peak.altitude > 0)
-      add(
-        solar.peak.time.date,
-        `${capital(solar.kind)} solar eclipse. Eclipse glasses are a must`, 10,
-      );
+    for (let e = A.SearchLocalSolarEclipse(from, observerOf(p)); +e.peak.time.date < until; e = A.NextLocalSolarEclipse(e.peak.time, observerOf(p))) {
+      const t = e.peak.time.date;
+      if (e.peak.altitude > 0)
+        add(10, {
+          date: t, title: `${capital(e.kind)} solar eclipse`, note: "Eclipse glasses are a must",
+          timed: true, at: t, target: "Sun", fov: 9,
+        });
+    }
   } catch {
     // None found for this place: nothing to announce.
   }
 
-  const year = A.Seasons(new Date(from).getUTCFullYear());
-  const next = A.Seasons(new Date(from).getUTCFullYear() + 1);
-  for (const [t, name] of [
-    [year.mar_equinox, "Equinox: day and night are nearly equal"],
-    [year.jun_solstice, p.latitude < 0 ? "Winter solstice, the longest night" : "Summer solstice, the shortest night"],
-    [year.sep_equinox, "Equinox: day and night are nearly equal"],
-    [year.dec_solstice, p.latitude < 0 ? "Summer solstice, the shortest night" : "Winter solstice, the longest night"],
-    [next.mar_equinox, "Equinox: day and night are nearly equal"],
-  ] as [A.AstroTime, string][])
-    if (Math.abs(p.latitude) > 15) add(t.date, name, 1.5);
+  for (const [phase, weight, title, note] of [
+    [0, 2, "New Moon", "Dark nights for faint things"], [180, 1, "Full Moon", undefined],
+  ] as [number, number, string, string?][])
+    for (let t = new Date(+from - DAY); +t < until; t = new Date(+t + 20 * DAY)) {
+      const found = A.SearchMoonPhase(phase, t, 35)?.date;
+      if (!found) break;
+      t = found;
+      // A total or partial eclipse already says the Moon is full.
+      if (phase && eclipsed.some((x) => Math.abs(x - +t) < DAY)) continue;
+      add(weight, { date: noon(t), title, note });
+    }
 
-  // Closest approach of each pair, sampled at dusk and before dawn.
-  const best = new Map<string, Upcoming & { deg: number }>();
-  for (let d = 0; d < Math.min(days, 21); d++) {
+  const south = p.latitude < 0;
+  const equal: [string, string] = ["Equinox", "Day and night are nearly equal"];
+  const longest: [string, string] = ["Winter solstice", "The longest night of the year"];
+  const shortest: [string, string] = ["Summer solstice", "The shortest night of the year"];
+  if (Math.abs(p.latitude) > 15)
+    for (const y of [0, 1]) {
+      const year = A.Seasons(from.getUTCFullYear() + y);
+      for (const [t, [title, note]] of [
+        [year.mar_equinox, equal], [year.jun_solstice, south ? longest : shortest],
+        [year.sep_equinox, equal], [year.dec_solstice, south ? shortest : longest],
+      ] as [A.AstroTime, [string, string]][])
+        add(1.5, { date: noon(t.date), title, note });
+    }
+
+  // Closest approach of each pair, sampled at dusk and before dawn. The Moon
+  // comes round every month, so a pair can meet more than once.
+  const met = new Map<string, { last: number; deg: number; e: Upcoming }[]>();
+  // A night more on either side tells a closest approach from one cut short.
+  const searched = Math.min(days, nights);
+  for (let d = -1; d <= searched; d++) {
     const night = nightOf(new Date(+from + d * DAY + HOUR), p);
     for (const t of [night.nautical, night.nauticalEnd]) {
       if (!t) continue;
@@ -146,21 +215,29 @@ export function upcoming(n: Night, p: Place, days = 35, max = 4): Upcoming[] {
         if (Math.asin(apply(m, pair.dirA)[2]) < 0.12) continue;
         if (!PLANETS.includes(pair.a) && !PLANETS.includes(pair.b as BodyId)) continue;
         const key = `${pair.a}/${pair.b}`;
-        const old = best.get(key);
-        if (old && old.deg <= pair.degrees) continue;
+        const all = met.get(key) ?? met.set(key, []).get(key)!;
+        const same = all.find((x) => +t - x.last < 5 * DAY);
+        if (same) {
+          same.last = +t;
+          if (same.deg <= pair.degrees) continue;
+        }
         const when = +t < +night.darkest ? "after sunset" : "before sunrise";
-        best.set(key, {
-          deg: pair.degrees, date: t,
-          text: `${capital(the(pair.a))} close to ${the(pair.b as BodyId)}, in the ${compass(altAzOf(pair.dirA, p, t).az)} ${when}`,
-        });
+        const e: Upcoming = {
+          date: t, at: t, target: pair.a, fov: 24,
+          title: `${capital(the(pair.a))} close to ${the(pair.b as BodyId)}`,
+          note: `In the ${compass(altAzOf(pair.dirA, p, t).az)} ${when}`,
+        };
+        if (same) (same.deg = pair.degrees), (same.e = e);
+        else all.push({ last: +t, deg: pair.degrees, e });
       }
     }
   }
-  for (const b of best.values()) add(b.date, b.text, 5 - b.deg / 2);
+  for (const { deg, e } of [...met.values()].flat())
+    if (+e.date < +from + searched * DAY) add(5 - deg / 2, e);
 
   return out
-    .sort((a, b) => b.weight - a.weight)
+    .sort((a, b) => (o.soonest ? +a.date - +b.date : b.weight - a.weight))
     .slice(0, max)
     .sort((a, b) => +a.date - +b.date)
-    .map(({ date, text }) => ({ date, text }));
+    .map(({ weight: _, ...e }) => e);
 }

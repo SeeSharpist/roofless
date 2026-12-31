@@ -11,7 +11,7 @@
 - **A sky you can explore.** Drag, zoom, search and tap anything for its rise and set times. Eyepiece views show the Moon's phase, Saturn's rings and Jupiter's moons as they are that night.
 - **Reads aloud** with any Home Assistant voice, or the browser's own.
 - **Works offline.** Everything is calculated in your browser. The star catalogue, places and font come with it.
-- **A dashboard card** and **automation events**, so the lights can dim when the tour starts.
+- **Two dashboard cards**, for tonight's sky and for what is coming up, and **automation events**, so the lights can dim when the tour starts.
 
 ![Jupiter on the tour, with a view of its moons](docs/jupiter.webp)
 
@@ -73,6 +73,25 @@ Every setting is optional.
 | `time_zone` | Time zone of that place, such as `Australia/Sydney`. Worked out from the coordinates if left out. |
 
 Tapping the card opens the planetarium.
+
+## Coming up card
+
+Meteor showers, eclipses, Moon phases, equinoxes, and planets passing close together, soonest first. Add **Roofless: Coming up** from the card picker, or write it yourself:
+
+```yaml
+type: custom:roofless-events-card
+```
+
+Every setting is optional.
+
+| Setting | What it does |
+|---|---|
+| `name` | Title on the card |
+| `count` | The most events to list, 5 if left out |
+| `days` | How many days ahead to look, 60 if left out, at most 90 |
+| `latitude`, `longitude`, `time_zone` | Show another place, as above |
+
+Tapping an event opens the planetarium on that night, looking at it. The same list is on the planetarium's start screen.
 
 ## Automations
 

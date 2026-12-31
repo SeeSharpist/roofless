@@ -65,7 +65,7 @@ export interface Stop {
   eyepiece?: BodyId;
   /** Meteor shower radiant to animate. */
   radiant?: Vec;
-  coming?: Upcoming[];
+  coming?: (Upcoming & { when: string })[];
 }
 
 export interface Tour {
@@ -595,7 +595,7 @@ function closing(night: Night, t: Date, p: Place, f: Format): Stop {
     text: coming.length
       ? ["That is tonight's sky. Here is what to look forward to."]
       : ["That is tonight's sky. Come back tomorrow: everything will have moved on a little."],
-    facts: [], coming: coming.map((c) => ({ ...c, text: `${date(c.date, f)}: ${c.text}` })),
+    facts: [], coming: coming.map((c) => ({ ...c, when: date(c.date, f) + (c.timed ? `, ${time(c.date, f)}` : "") })),
   };
 }
 

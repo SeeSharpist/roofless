@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { altAzOf, bodyVector, nightOf, type Place, type Vec } from "../src/astro/sky.ts";
 import { SHOWERS } from "../src/tour/content.ts";
-import { activeShower, daysToPeak, lunarEclipse } from "../src/tour/events.ts";
+import { activeShower, daysToPeak, lunarEclipse, upcoming } from "../src/tour/events.ts";
 import { planTour, terminatorFeature, type Gear, type TourOptions } from "../src/tour/plan.ts";
 import { height, phaseName } from "../src/tour/words.ts";
 
@@ -39,7 +39,7 @@ test("every tour, anywhere and any time, only shows what is up", () => {
       assert.equal(new Set(ids).size, ids.length, `${tag}: no repeats in ${ids}`);
       let last = 0;
       for (const s of t.stops) {
-        const words = [s.title, s.kind, s.where, ...s.text, ...s.facts.flat(), ...(s.coming ?? []).map((c) => c.text)].join(" ");
+        const words = [s.title, s.kind, s.where, ...s.text, ...s.facts.flat(), ...(s.coming ?? []).map((c) => `${c.when} ${c.title} ${c.note ?? ""}`)].join(" ");
         assert.doesNotMatch(words, /undefined|NaN|Invalid|null|\[object/, `${tag} ${s.id}: ${words}`);
         const v: Vec = typeof s.target === "string" ? bodyVector(s.target, p, s.time).dir : s.target;
         assert.ok(altAzOf(v, p, s.time).alt > 0, `${tag}: ${s.id} is above the horizon`);
@@ -121,4 +121,34 @@ test("the tour opens the way it is told to face", () => {
     assert.ok(Math.abs(((az - facing + 540) % 360) - 180) < 0.01);
     assert.equal(s.where, `Face ${word} to begin.`);
   }
+});
+
+test("coming events fall on the right night, and only where they can be seen", () => {
+  const Denver = PLACES[0], Sydney = PLACES[1];
+  const from = (p: Place, iso: string, days = 60) => {
+    const n = nightOf(new Date(iso), p);
+    return upcoming(n, p, { from: n.start, days, nights: days, max: 99 });
+  };
+  const on = (p: Place, iso: string, name: RegExp) => {
+    const e = from(p, iso).find((x) => name.test(x.title));
+    return e && new Intl.DateTimeFormat("en-CA", { timeZone: p.timeZone }).format(e.date);
+  };
+  assert.equal(on(Denver, "2027-01-01T03:00Z", /Quadrantids/), "2027-01-03");
+  assert.equal(on(Denver, "2027-07-20T03:00Z", /Perseids/), "2027-08-12");
+  assert.equal(on(Denver, "2027-01-01T03:00Z", /New Moon/), "2027-01-07");
+  assert.equal(on(Denver, "2027-01-01T03:00Z", /Full Moon/), "2027-01-22");
+  assert.equal(on(Sydney, "2027-07-20T03:00Z", /Perseids/), undefined, "never rise in Sydney");
+  // The night it is on still lists it.
+  assert.equal(on(Denver, "2027-01-04T03:00Z", /Quadrantids/), "2027-01-03");
+  assert.equal(on(place("Luxor", 25.7, 32.6, "Africa/Cairo"), "2027-07-20T03:00Z", /^Total solar eclipse/), "2027-08-02");
+
+  for (const p of PLACES)
+    for (let d = 0; d < 365; d += 45)
+      for (const e of from(p, new Date(Date.UTC(2027, 0, 1 + d)).toISOString(), 45)) {
+        const tag = `${p.name} ${e.title} ${e.date.toISOString()}`;
+        assert.doesNotMatch(`${e.title} ${e.note}`, /NaN|null|\[object/, tag);
+        if (!e.at || !e.target) continue;
+        const v = typeof e.target === "string" ? bodyVector(e.target, p, e.at).dir : e.target;
+        assert.ok(altAzOf(v, p, e.at).alt > 0, `${tag} is above the horizon`);
+      }
 });

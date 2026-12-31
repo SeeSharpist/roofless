@@ -14,9 +14,11 @@ import { Compass, type CompassState } from "../sky/compass.ts";
 import { DEFAULT_LAYERS, SkyEngine, type Layers } from "../sky/engine.ts";
 import { describe, directionOf, fovFor, search, type Info, type SkyObject } from "../sky/objects.ts";
 import { planTour, showiest, type Gear, type Length, type Stop, type Tour } from "../tour/plan.ts";
+import { noonOf, type Upcoming } from "../tour/events.ts";
 import { date as day, time as clock, type Format } from "../tour/words.ts";
 import { drawEyepiece } from "./eyepiece.ts";
 import { icons } from "./icons.ts";
+import { takeWish, type Wish } from "./link.ts";
 import { WONDERS, findPlaces, formatCoordinates, whereAmI, zoneAt, type Found } from "./places.ts";
 import "./ribbon.ts";
 import { styles } from "./styles.ts";
@@ -80,6 +82,8 @@ export class PlanetariumApp extends LitElement {
   /** Noon starting the night on show, when it is not tonight. */
   @state() private otherNight?: number;
   @state() private startAt?: number;
+  /** The event the night on show was opened for. */
+  @state() private event?: Upcoming;
 
   @state() private compassState: CompassState = "off";
   /** The sky turns with the device just now. */
@@ -106,7 +110,9 @@ export class PlanetariumApp extends LitElement {
     super.connectedCallback();
     if (this.engine) {
       this.engine.start();
-      if (this.facing === "compass") this.compass.start(this.home);
+      const wish = takeWish();
+      if (wish) this.grant(wish);
+      else if (this.facing === "compass") this.compass.start(this.home);
     }
     document.addEventListener("visibilitychange", this.onVisible);
     this.addEventListener("keydown", this.keys);
@@ -154,7 +160,9 @@ export class PlanetariumApp extends LitElement {
     this.engine.view.fov = 118;
     this.sync();
     this.engine.start();
-    if (this.facing === "compass") this.compass.start(this.home);
+    const wish = takeWish();
+    if (wish) this.grant(wish);
+    else if (this.facing === "compass") this.compass.start(this.home);
     this.connect();
     // Canvas text needs the web font to be ready.
     document.fonts?.load("500 14px Geist").then(() => this.engine.redraw(), () => undefined);
@@ -165,7 +173,7 @@ export class PlanetariumApp extends LitElement {
     try {
       this.config = await loadConfig(this.hass);
       this.engine.site = this.site;
-      if (!this.prefs.facing && this.facing !== "best" && this.panel === "intro") {
+      if (!this.prefs.facing && this.facing !== "best" && this.panel === "intro" && !this.event) {
         this.plan();
         this.face(0);
       }
@@ -229,6 +237,49 @@ export class PlanetariumApp extends LitElement {
         if (live) this.engine.setTime("live");
       });
     }
+  }
+
+  // --- Coming events ----------------------------------------------------------------------
+
+  /** Do what the dashboard card was tapped for. */
+  private async grant(w: Wish) {
+    const place = w.place ?? this.home;
+    if (w.event) return this.see(w.event, place);
+    if (place !== this.place || this.otherNight) await this.travel(place, false);
+    if (w.tour) this.begin();
+  }
+  /** Go to the night of an event, and look at it when there is something to see. */
+  private see(e: Upcoming, place = this.place) {
+    this.pause();
+    this.sheet = null;
+    this.running = false;
+    this.engine.setFocus({});
+    this.engine.selected = null;
+    this.place = place;
+    this.startAt = undefined;
+    const noon = +noonSpan(new Date(+noonOf(e.at ?? e.date, place.timeZone) + HOUR), place.timeZone)[0];
+    const morning = e.at && !e.timed && +e.at < noon;
+    // Before sunrise still belongs to the night that began the day before.
+    const night = morning ? +noonSpan(e.at!, place.timeZone)[0] : noon;
+    this.otherNight = night === +tonight(new Date(), place).start ? undefined : night;
+    this.event = e;
+    this.panel = "intro";
+    this.plan();
+    this.updateComplete.then(() => {
+      this.sync();
+      this.renderRoot.querySelector(".panel .scroll")?.scrollTo(0, 0);
+      this.engine
+        .flyTo({
+          place, time: e.at ?? this.tour!.start,
+          target: e.target ?? this.tour!.stops[0].target, fov: e.fov ?? 118,
+        })
+        .then(() => this.event === e && this.panel === "intro" && e.radiant && this.engine.setFocus({ radiant: e.radiant }));
+    });
+  }
+  private backToTonight() {
+    this.otherNight = this.startAt = this.event = undefined;
+    this.engine.setFocus({});
+    this.replan();
   }
 
   // --- Which way to face ----------------------------------------------------------------------
@@ -309,7 +360,7 @@ export class PlanetariumApp extends LitElement {
   }
 
   private async narrate(s: Stop, turn: number) {
-    const words = [s.title + ".", s.where, ...s.text, ...(s.coming ?? []).map((c) => c.text + ".")].join(" ");
+    const words = [s.title + ".", s.where, ...s.text, ...(s.coming ?? []).map((c) => `${c.when}: ${c.title}. ${c.note ? c.note + "." : ""}`)].join(" ");
     let spoke = false;
     const started = performance.now();
     if (this.prefs.voice) spoke = await this.voice.say(words);
@@ -490,7 +541,8 @@ export class PlanetariumApp extends LitElement {
   }
   private goLive() {
     this.running = false;
-    this.otherNight = undefined;
+    this.otherNight = this.event = undefined;
+    this.engine.setFocus({});
     if (this.panel === "tour") this.finish();
     this.engine.flyTo({ time: new Date() }).then(() => {
       this.engine.setTime("live");
@@ -506,7 +558,8 @@ export class PlanetariumApp extends LitElement {
   }
   private shiftDay(n: number) {
     this.running = false;
-    this.startAt = undefined;
+    this.startAt = this.event = undefined;
+    this.engine.setFocus({});
     const [noon] = noonSpan(new Date(+this.tour!.night.start + HOUR), this.place.timeZone);
     const next = +noon + n * DAY;
     const [today] = noonSpan(tonight(new Date(), this.place).darkest, this.place.timeZone);
@@ -544,8 +597,7 @@ export class PlanetariumApp extends LitElement {
       this.save({ recent });
     }
     this.place = p;
-    this.startAt = undefined;
-    this.otherNight = undefined;
+    this.startAt = this.otherNight = this.event = undefined;
     this.panel = "intro";
     this.plan();
     await this.updateComplete;
@@ -646,16 +698,21 @@ export class PlanetariumApp extends LitElement {
     const [, , ...rest] = t.stops[0].text;
     const weather = rest.find((x) => x.startsWith("The forecast"));
     const live = t.stops[0].title.endsWith("now");
+    const e = this.event;
     return html`<section class="glass panel" aria-label="Tonight">
       ${this.closeButton("Hide this panel", () => this.closePanel())}
       <div class="scroll">
-        <div class="kind">${day(t.start, f, "long")}</div>
-        <h2>${this.otherNight ? "The sky that night" : live ? "The sky right now" : "Tonight’s sky"}</h2>
+        <div class="kind">${day(e?.date ?? t.start, f, "long")}${e?.timed ? `, ${clock(e.date, f)}` : ""}</div>
+        <h2>${e ? e.title : this.otherNight ? "The sky that night" : live ? "The sky right now" : "Tonight’s sky"}</h2>
+        ${e?.note ? html`<p>${e.note}.</p>` : nothing}
         <p>${t.bright ? t.stops[0].text[0] : t.summary}</p>
         ${weather ? html`<p>${weather}</p>` : nothing}
         <div class="program" aria-label="On the tour">
           ${middle.map((s, i) => html`<button @click=${() => this.begin(i + 1)}>${s.title.replace(/^The /, "")}</button>`)}
         </div>
+        ${this.otherNight
+          ? html`<div style="margin:18px 0 8px"><button class="quiet" @click=${this.backToTonight}>Back to tonight</button></div>`
+          : html`<h3>Coming up</h3>${this.renderComing(t.stops[t.stops.length - 1])}`}
         <div style="height:10px"></div>
         ${this.segments<Length>("Length", this.prefs.length, [["short", "Short"], ["full", "Full"]], (length) => (this.save({ length }), this.plan()))}
         ${this.segments<Gear>("Looking with", this.prefs.gear, [["eyes", "Eyes"], ["binoculars", "Binoculars"], ["telescope", "Telescope"]], (gear) => (this.save({ gear }), this.plan()))}
@@ -667,6 +724,13 @@ export class PlanetariumApp extends LitElement {
       </div>
       <div class="foot"><button class="primary" @click=${() => this.begin()}>Start the tour</button></div>
     </section>`;
+  }
+
+  private renderComing(s: Stop) {
+    return s.coming?.length
+      ? html`<ul class="coming">${s.coming.map((c) => html`<li><button @click=${() => this.see(c)}>
+          <b>${c.when}</b>${c.title}${c.note ? html`<small>${c.note}</small>` : nothing}</button></li>`)}</ul>`
+      : nothing;
   }
 
   /** What a closed panel shrinks to, so there is always a way back. */
@@ -695,10 +759,7 @@ export class PlanetariumApp extends LitElement {
         <div class="look">${this.dial(az)}<span>${s.where}</span></div>
         ${s.eyepiece ? html`<div class="scope" style="margin-top:14px"><canvas role="img" aria-label="${s.title} in a telescope"></canvas></div>` : nothing}
         ${s.text.map((x) => html`<p>${x}</p>`)}
-        ${s.coming?.length ? html`<ul class="coming">${s.coming.map((c) => {
-          const [when, ...what] = c.text.split(": ");
-          return html`<li><b>${when}</b>${what.join(": ")}</li>`;
-        })}</ul>` : nothing}
+        ${this.renderComing(s)}
         ${this.facts(s.facts)}
       </div>
       <div class="steps">${stops.map((x, i) => html`<button class=${i < this.at ? "done" : ""} aria-label="Stop ${i + 1}, ${x.title}" title=${x.title} aria-current=${i === this.at ? "step" : nothing} @click=${() => this.go(i)}></button>`)}</div>

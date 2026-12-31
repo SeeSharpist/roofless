@@ -109,7 +109,12 @@ export const styles = css`
   .facts dt { font-size: 13px; color: var(--faint); }
   .facts dd { margin: 0; font-size: 15px; font-weight: 520; line-height: 1.3; font-variant-numeric: tabular-nums; }
   .coming { list-style: none; margin: 16px 0 0; padding: 0; }
-  .coming li { padding: 11px 0; border-top: 1px solid var(--line); line-height: 1.4; }
+  .coming li { border-top: 1px solid var(--line); line-height: 1.4; }
+  .coming button { display: block; width: calc(100% + 20px); margin: 0 -10px; padding: 10px; border-radius: 14px; text-align: left; }
+  .coming button:hover { background: rgba(255, 255, 255, 0.1); }
+  .coming small { display: block; font-size: 14px; color: var(--soft); }
+  .panel h3 { margin: 24px 0 0; font-size: 18px; font-weight: 540; letter-spacing: -0.015em; }
+  .panel h3 + .coming { margin-top: 8px; }
   .coming b { display: block; font-weight: 500; font-size: 14px; color: var(--belt); }
 
   /* --- Buttons --- */

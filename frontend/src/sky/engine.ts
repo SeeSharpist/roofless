@@ -664,7 +664,12 @@ export class SkyEngine {
   private drawBodies() {
     const { ctx, view } = this;
     const order = [...this.bodies].reverse();
+    const sun = this.bodies.find((b) => b.id === "Sun")!, moon = this.bodies.find((b) => b.id === "Moon")!;
+    const apart = separation(sun.v, moon.v);
+    const eclipse = apart < sun.radius + moon.radius;
     for (const b of order) {
+      // In front of the Sun, the Moon is only a shape: drawn with the Sun below.
+      if (eclipse && b.id === "Moon") continue;
       const faint = b.id === "Uranus" || b.id === "Neptune";
       const wanted = this.selected?.id === b.id || this.focus.pointer === b.id;
       if (faint && !wanted && b.mag > this.limit + (view.fov < 40 ? 3 : 0)) continue;
@@ -695,6 +700,28 @@ export class SkyEngine {
         const s = r * reach(b.id);
         ctx.drawImage(img, -s, -s, s * 2, s * 2);
         ctx.restore();
+        const m = eclipse && b.id === "Sun" && view.project(moon.h);
+        if (m) {
+          // The Sun is drawn larger than life, so keep the bite in proportion.
+          const away = Math.hypot(m[0] - x, m[1] - y) || 1, d = (apart / sun.radius) * r;
+          const mx = x + ((m[0] - x) / away) * d, my = y + ((m[1] - y) / away) * d;
+          const mr = (moon.radius / sun.radius) * r;
+          if (apart < moon.radius - sun.radius) {
+            // Totality: the corona comes out.
+            const corona = ctx.createRadialGradient(x, y, r * 0.95, x, y, r * 2.6);
+            corona.addColorStop(0, "rgba(255,255,255,.95)");
+            corona.addColorStop(0.25, "rgba(240,246,255,.45)");
+            corona.addColorStop(1, "rgba(240,246,255,0)");
+            ctx.fillStyle = corona;
+            ctx.beginPath();
+            ctx.arc(x, y, r * 2.6, 0, 7);
+            ctx.fill();
+          }
+          ctx.fillStyle = "rgb(16,22,42)";
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, 7);
+          ctx.fill();
+        }
       } else {
         // Brighter planets get a broader glow; close up they show a disc.
         const bright = clamp((this.limit - b.mag) / 8, 0.12, 1);

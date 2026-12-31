@@ -9,6 +9,7 @@ import { Compass } from "../sky/compass.ts";
 import { SkyEngine } from "../sky/engine.ts";
 import { planTour, showiest, type Tour } from "../tour/plan.ts";
 import { compass, time as clock } from "../tour/words.ts";
+import { openPlanetarium } from "./link.ts";
 import { zoneAt } from "./places.ts";
 
 export interface CardConfig {
@@ -158,11 +159,6 @@ export class CardView extends LitElement {
       }));
   }
 
-  private open() {
-    history.pushState(null, "", "/roofless");
-    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
-  }
-
   render() {
     const t = this.tour;
     const f = this.place && formatOf(this.hass, this.place.timeZone);
@@ -175,7 +171,7 @@ export class CardView extends LitElement {
         : html`<b>${this.config.name ?? (this.place.name && this.config.latitude != null ? this.place.name : live ? "The sky right now" : "Tonight’s sky")}</b>
           <span>${live ? "" : "Tonight at "}${clock(new Date(this.now || +t.start), f)}, facing ${compass(this.facing)}${planets ? html`<br>${planets}` : nothing}</span>`}</div>` : nothing}`;
     return this.hasPanel
-      ? html`<button class="frame" aria-label="Open the planetarium" @click=${this.open}>${body}</button>`
+      ? html`<button class="frame" aria-label="Open the planetarium" @click=${() => openPlanetarium()}>${body}</button>`
       : html`<div class="frame">${body}</div>`;
   }
 }
